@@ -1,7 +1,14 @@
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import type { ApiResponse, User } from './types/users'
-const ThemeContext = React.createContext()
-function ThemeProvider({ children }) {
+
+interface ThemeContextType {
+  theme: string
+  toggleTheme: () => void
+}
+
+const ThemeContext = React.createContext<ThemeContextType | undefined>(undefined)
+
+function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState('light')
   const value = {
     theme,
@@ -44,21 +51,22 @@ function UserList({ users, setUsers, onDelete }: { users: User[]; setUsers: Reac
   )
 }
 function UserCard({ user, onDelete }: { user: User; onDelete: (email: string) => void }) {
-  // const { theme } = useContext(ThemeContext)
-  // const formattedDate = formatComplexDate(user.createdAt)
+  const context = useContext(ThemeContext)
+  const theme = context?.theme || 'light'
+  const formattedDate = formatComplexDate(user?.registered?.date)
   return (
-    <div className={`card `}>
-      <h3>
+    <div className={`card card-${theme}`}>
+      <h3 className={`card-title card-title-${theme}`}>
         {user.name.first} {user.name.last}
       </h3>
-      <p>{user.email}</p>
-      {/* <p>Cadastrado em: {formattedDate}</p> */}
+      <p className={`card-email card-email-${theme}`}>{user.email}</p>
+      <p>Cadastrado em: {formattedDate}</p>
       <button onClick={() => onDelete(user.email)}>Deletar</button>
     </div>
   )
 }
 
-function formatComplexDate(date) {
+function formatComplexDate(date: string) {
   console.log('Formatando data...')
   let result = date
   for (let i = 0; i < 100000; i++) {
@@ -66,18 +74,19 @@ function formatComplexDate(date) {
   }
   return result
 }
-function UserForm({ onSubmit }) {
+function UserForm({ onSubmit }: { onSubmit: (data: User) => void }) {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     password: '',
   })
-  const handleChange = (e) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value })
   }
-  const handleSubmit = () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
     if (formData.name && formData.email && formData.password) {
-      onSubmit(formData)
+      onSubmit(formData as unknown as User)
       setFormData({ name: '', email: '', password: '' })
     }
   }
@@ -99,7 +108,7 @@ function Timer() {
   }, [])
   return <div>Tempo: {seconds}s</div>
 }
-function SearchBar({ onSearch }) {
+function SearchBar({ onSearch }: { onSearch: (query: string) => void }) {
   const [query, setQuery] = useState('')
   useEffect(() => {
     onSearch(query)
@@ -130,7 +139,7 @@ function App() {
         <p>Total: {userCount} usuários</p>
         <button onClick={() => setShowUsers(!showUsers)}>Toggle Lista</button>
         {showUsers && <UserList users={users} setUsers={setUsers} onDelete={handleDelete} />}
-        {false && <Timer />}
+        {/* {false && <Timer />} */}
         <UserForm onSubmit={handleFormSubmit} />
       </div>
     </ThemeProvider>
